@@ -5,8 +5,8 @@
 -- Information block for the plugin
 PluginInfo = {
   Name = "Avidex~Shutdown Manager",
-  Version = "1.0",
-  BuildVersion = "0.0.0.3",
+  Version = "2.0",
+  BuildVersion = "2.0.0.1",
   Id = "2a610406-8268-4c70-b48b-ea41d903b6af",
   Author = "rblajda",
   Description = "manages system shutdown trigger sources"  
@@ -151,9 +151,14 @@ function GetControls(props)
     },
     {
       Name = "auto_shutdown_minutes",
-      ControlType = "Knob",ControlUnit = "Integer",
+      ControlType = "Knob", ControlUnit = "Integer",
       UserPin = true, PinStyle = "Input",
       Min = 0, Max = 59
+    },
+    {
+      Name = "auto_shutdown_time_enabled",
+      ControlType = "Button", ButtonType = "Toggle",
+      UserPin = false
     },
     {
       Name = "increment_shutdown_minutes",
@@ -340,8 +345,11 @@ function GetControlLayout(props)
     currentVerticalPosition = getVerticalStartPosition(controlMargin, currentVerticalPosition, buttonHeight)
     table.insert(graphics, {Type="Label", Text="Auto Off", Position = {5, currentVerticalPosition}, Size = {labelWidth, labelHeight}, FontSize = 18, HTextAlign="Left"})
     
-    --auto off time indicator row
     currentVerticalPosition = getVerticalStartPosition(controlMargin, currentVerticalPosition, labelHeight)
+    layout['auto_shutdown_time_enabled']  = { PrettyName = "Auto Off~Enabled", Style="Button", Position = {5, currentVerticalPosition}, Size={buttonWidth, buttonHeight}, FontSize = 18, Color = colors.LightRed }
+    
+    --auto off time indicator row
+    currentVerticalPosition = getVerticalStartPosition(controlMargin, currentVerticalPosition, buttonHeight)
     layout["auto_shutdown_hours"]         = { PrettyName = "Auto Off~Time Hours", Style = "Text", Position = {5, currentVerticalPosition}, Size = {buttonWidth, buttonHeight}, FontSize = 18, Color = colors.LightGreen }
     currentHorizontalPosition = getHorizontalStartPosition(controlMargin, 5, labelWidth)
     layout["auto_shutdown_minutes"]       = { PrettyName = "Auto Off~Time Minutes", Style = "Text", Position = {currentHorizontalPosition, currentVerticalPosition}, Size = {buttonWidth, buttonHeight}, FontSize = 18, Color = colors.LightGreen}
@@ -381,9 +389,11 @@ if Controls then
   CountdownSecondsRemainingControl = nil
   CountdownTimerSeconds = nil
   
-  AutoShutdownTimeHours = nil
-  AutoShutdownTimeMinutes = nil
-  AutoShutdownTimePM = nil 
+  AutoShutdownTimeHours = 0
+  AutoShutdownTimeMinutes = 0
+  AutoShutdownTimePM = false
+  
+  AutoShutdownEnabled = false
   
   function OnCheckTime()
     local time = os.date("*t")
@@ -392,18 +402,32 @@ if Controls then
     local hour = tonumber(time.hour)
     local min = tonumber(time.min)
   
-    local autoHour = AutoShutdownTimeHours
-    local autoMin = AutoShutdownTimeMinutes
-  
-    if AutoShutdownTimePM then 
-      autoHour = autoHour + 12
-    end 
-  
-    print("Auto Shutdown: "..time.hour..":"..time.min.." ? "..autoHour..":"..autoMin)
-  
-    if hour == autoHour and autoMin == min then 
-      OnStartCountdownTimer({Boolean = true})
+    if AutoShutdownEnabled then
+      print("Auto Shutdown -> Current Time: "..time.hour..":"..time.min.." ? Auto Shutdown Time: "..AutoShutdownTimeHours..":"..AutoShutdownTimeMinutes)
+      
+      if hour == AutoShutdownTimeHours and AutoShutdownTimeMinutes == min then 
+        OnStartCountdownTimer({Boolean = true})
+      end
     end
+  end
+  
+  function SetShutdownTimeHours(hours, pm)
+    if hours == 12 and pm then
+      AutoShutdownTimeHours = math.floor(12)
+    elseif hours == 12 and not pm then
+        AutoShutdownTimeHours = math.floor(0)
+    else
+      if pm then
+        AutoShutdownTimeHours = math.floor(hours + 12)
+      else
+        AutoShutdownTimeHours = math.floor(hours)
+      end
+    end
+  end
+  
+  function ShowShutdownTimeMessage()
+    local time = string.format("%d:%d", AutoShutdownTimeHours, AutoShutdownTimeMinutes)
+    print('Auto Shutdown Time: '..time)
   end
   
   function PulseOutput(output)
@@ -535,44 +559,58 @@ if Controls then
     end
   end
   
+  function OnAutoShutdownEnabled(obj)
+    AutoShutdownEnabled = obj.Boolean
+    if obj.Boolean then
+      obj.Legend = "Enabled"
+    else
+      obj.Legend = "Disabled"
+    end
+    print('Auto Shutdown @ '..AutoShutdownTimeHours..':'..AutoShutdownTimeMinutes..' Enabled: '..tostring(AutoShutdownEnabled))
+  end
+  
   function OnShutdownTimeHours(obj)
     local hours = math.floor(obj.Value)
+  
     print('Auto Shutdown Time Hours Changed: '..hours)
-    AutoShutdownTimeHours = hours
+  
+    SetShutdownTimeHours(hours, AutoShutdownTimePM)
+    ShowShutdownTimeMessage()
   end
   
   function OnShutdownTimeMinutes(obj)
     local minutes =  math.floor(obj.Value)
-    print('Auto Shutdown Time Minutes Changed: '..minutes)
+  
     AutoShutdownTimeMinutes = minutes
+    print('Auto Shutdown Time Minutes Changed: '..minutes)
+    ShowShutdownTimeMessage()
   end 
   
   function OnShutdownTimePM(obj)
     print('Auto Shutdown Time PM Changed: '..tostring(obj.Boolean))
-    local hours = AutoShutdownTimeHours
-    local minutes = AutoShutdownTimeMinutes
   
     if obj.Boolean then 
-      hours = AutoShutdownTimeHours + 12
+      obj.Legend = "PM"
+    else
+      obj.Legend = "AM"
     end
   
-    local time = string.format("%d:%d", hours, minutes)
-  
-    print('Auto Shutdown Time: '..time)
     AutoShutdownTimePM = obj.Boolean
+    SetShutdownTimeHours(Controls['auto_shutdown_hours'].Value, AutoShutdownTimePM)
+    ShowShutdownTimeMessage()
   end
   
   function OnIncrementShutdownHours(obj)
     if obj.Boolean then
       AutoShutdownTimeHoursControl.Value = AutoShutdownTimeHoursControl.Value + 1
-      OnShutdownTimeMinutes(AutoShutdownTimeHoursControl)
+      OnShutdownTimeHours(AutoShutdownTimeHoursControl)
     end
   end
   
   function OnDecrementShutdownHours(obj)
     if obj.Boolean then
       AutoShutdownTimeHoursControl.Value = AutoShutdownTimeHoursControl.Value - 1
-      OnShutdownTimeMinutes(AutoShutdownTimeHoursControl)
+      OnShutdownTimeHours(AutoShutdownTimeHoursControl)
     end
   end
   
@@ -634,9 +672,12 @@ if Controls then
   
     Controls['auto_shutdown_pm'].EventHandler = OnShutdownTimePM
   
+    Controls['auto_shutdown_time_enabled'].EventHandler = OnAutoShutdownEnabled
+  
     OnShutdownTimeHours(Controls['auto_shutdown_hours'])
     OnShutdownTimeMinutes(Controls['auto_shutdown_minutes'])
     OnShutdownTimePM(Controls['auto_shutdown_pm'])
+    OnAutoShutdownEnabled(Controls['auto_shutdown_time_enabled'])
   
     OccupancyCountdownTimer.EventHandler = OnOccupancyTimerExpired
     OccupancySecondsKnob.EventHandler = OnVacancyShutdownTime
