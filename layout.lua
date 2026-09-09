@@ -131,6 +131,7 @@ if CurrentPage == "Main" then
   currentVerticalPosition = getVerticalStartPosition(controlMargin, currentVerticalPosition, buttonHeight)
   table.insert(graphics, {Type="Label", Text="Auto Off", Position = {5, currentVerticalPosition}, Size = {labelWidth, labelHeight}, FontSize = 18, HTextAlign="Left"})
   
+  currentVerticalPosition = getVerticalStartPosition(controlMargin, currentVerticalPosition, labelHeight)
   layout['auto_shutdown_time_enabled']  = { PrettyName = "Auto Off~Enabled", Style="Button", Position = {5, currentVerticalPosition}, Size={buttonWidth, buttonHeight}, FontSize = 18, Color = colors.LightRed }
   
   --auto off time indicator row

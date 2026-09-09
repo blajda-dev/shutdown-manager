@@ -50,6 +50,11 @@ function SetShutdownTimeHours(hours, pm)
   end
 end
 
+function ShowShutdownTimeMessage()
+  local time = string.format("%d:%d", AutoShutdownTimeHours, AutoShutdownTimeMinutes)
+  print('Auto Shutdown Time: '..time)
+end
+
 function PulseOutput(output)
   if Controls[output] ~= nil then
     Controls[output].Boolean = true
@@ -191,42 +196,46 @@ end
 
 function OnShutdownTimeHours(obj)
   local hours = math.floor(obj.Value)
+
   print('Auto Shutdown Time Hours Changed: '..hours)
-  AutoShutdownTimeHours = hours
+
+  SetShutdownTimeHours(hours, AutoShutdownTimePM)
+  ShowShutdownTimeMessage()
 end
 
 function OnShutdownTimeMinutes(obj)
   local minutes =  math.floor(obj.Value)
-  print('Auto Shutdown Time Minutes Changed: '..minutes)
+
   AutoShutdownTimeMinutes = minutes
+  print('Auto Shutdown Time Minutes Changed: '..minutes)
+  ShowShutdownTimeMessage()
 end 
 
 function OnShutdownTimePM(obj)
   print('Auto Shutdown Time PM Changed: '..tostring(obj.Boolean))
-  local hours = AutoShutdownTimeHours
-  local minutes = AutoShutdownTimeMinutes
 
   if obj.Boolean then 
-    hours = AutoShutdownTimeHours + 12
+    obj.Legend = "PM"
+  else
+    obj.Legend = "AM"
   end
 
-  local time = string.format("%d:%d", hours, minutes)
-
-  print('Auto Shutdown Time: '..time)
   AutoShutdownTimePM = obj.Boolean
+  SetShutdownTimeHours(Controls['auto_shutdown_hours'].Value, AutoShutdownTimePM)
+  ShowShutdownTimeMessage()
 end
 
 function OnIncrementShutdownHours(obj)
   if obj.Boolean then
     AutoShutdownTimeHoursControl.Value = AutoShutdownTimeHoursControl.Value + 1
-    OnShutdownTimeMinutes(AutoShutdownTimeHoursControl)
+    OnShutdownTimeHours(AutoShutdownTimeHoursControl)
   end
 end
 
 function OnDecrementShutdownHours(obj)
   if obj.Boolean then
     AutoShutdownTimeHoursControl.Value = AutoShutdownTimeHoursControl.Value - 1
-    OnShutdownTimeMinutes(AutoShutdownTimeHoursControl)
+    OnShutdownTimeHours(AutoShutdownTimeHoursControl)
   end
 end
 
