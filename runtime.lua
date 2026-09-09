@@ -14,9 +14,11 @@ CountdownSecondsKnob = nil
 CountdownSecondsRemainingControl = nil
 CountdownTimerSeconds = nil
 
-AutoShutdownTimeHours = nil
-AutoShutdownTimeMinutes = nil
-AutoShutdownTimePM = nil 
+AutoShutdownTimeHours = 0
+AutoShutdownTimeMinutes = 0
+AutoShutdownTimePM = false
+
+AutoShutdownEnabled = false
 
 function OnCheckTime()
   local time = os.date("*t")
@@ -25,17 +27,26 @@ function OnCheckTime()
   local hour = tonumber(time.hour)
   local min = tonumber(time.min)
 
-  local autoHour = AutoShutdownTimeHours
-  local autoMin = AutoShutdownTimeMinutes
+  if AutoShutdownEnabled then
+    print("Auto Shutdown -> Current Time: "..time.hour..":"..time.min.." ? Auto Shutdown Time: "..AutoShutdownTimeHours..":"..AutoShutdownTimeMinutes)
+    
+    if hour == AutoShutdownTimeHours and AutoShutdownTimeMinutes == min then 
+      OnStartCountdownTimer({Boolean = true})
+    end
+  end
+end
 
-  if AutoShutdownTimePM then 
-    autoHour = autoHour + 12
-  end 
-
-  print("Auto Shutdown: "..time.hour..":"..time.min.." ? "..autoHour..":"..autoMin)
-
-  if hour == autoHour and autoMin == min then 
-    OnStartCountdownTimer({Boolean = true})
+function SetShutdownTimeHours(hours, pm)
+  if hours == 12 and pm then
+    AutoShutdownTimeHours = math.floor(12)
+  elseif hours == 12 and not pm then
+      AutoShutdownTimeHours = math.floor(0)
+  else
+    if pm then
+      AutoShutdownTimeHours = math.floor(hours + 12)
+    else
+      AutoShutdownTimeHours = math.floor(hours)
+    end
   end
 end
 
@@ -168,6 +179,16 @@ function OnOccupancyTimerExpired()
   end
 end
 
+function OnAutoShutdownEnabled(obj)
+  AutoShutdownEnabled = obj.Boolean
+  if obj.Boolean then
+    obj.Legend = "Enabled"
+  else
+    obj.Legend = "Disabled"
+  end
+  print('Auto Shutdown @ '..AutoShutdownTimeHours..':'..AutoShutdownTimeMinutes..' Enabled: '..tostring(AutoShutdownEnabled))
+end
+
 function OnShutdownTimeHours(obj)
   local hours = math.floor(obj.Value)
   print('Auto Shutdown Time Hours Changed: '..hours)
@@ -267,9 +288,12 @@ function Initialize()
 
   Controls['auto_shutdown_pm'].EventHandler = OnShutdownTimePM
 
+  Controls['auto_shutdown_time_enabled'].EventHandler = OnAutoShutdownEnabled
+
   OnShutdownTimeHours(Controls['auto_shutdown_hours'])
   OnShutdownTimeMinutes(Controls['auto_shutdown_minutes'])
   OnShutdownTimePM(Controls['auto_shutdown_pm'])
+  OnAutoShutdownEnabled(Controls['auto_shutdown_time_enabled'])
 
   OccupancyCountdownTimer.EventHandler = OnOccupancyTimerExpired
   OccupancySecondsKnob.EventHandler = OnVacancyShutdownTime

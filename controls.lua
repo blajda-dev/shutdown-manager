@@ -72,6 +72,11 @@ controls =
     Min = 0, Max = 59
   },
   {
+    Name = "auto_shutdown_time_enabled",
+    ControlType = "Button", ButtonType = "Toggle",
+    UserPin = false
+  },
+  {
     Name = "increment_shutdown_minutes",
     ControlType = "Button", ButtonType = "Momentary",
     UserPin = true, PinStyle = "Input",
