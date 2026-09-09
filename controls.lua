@@ -67,7 +67,7 @@ controls =
   },
   {
     Name = "auto_shutdown_minutes",
-    ControlType = "Knob",ControlUnit = "Integer",
+    ControlType = "Knob", ControlUnit = "Integer",
     UserPin = true, PinStyle = "Input",
     Min = 0, Max = 59
   },
