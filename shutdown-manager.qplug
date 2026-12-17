@@ -4,12 +4,12 @@
 
 -- Information block for the plugin
 PluginInfo = {
-  Name = "Avidex~Shutdown Manager",
+  Name = "Blajda Dev~Shutdown Manager",
   Version = "2.0",
-  BuildVersion = "2.0.0.1",
+  BuildVersion = "2.0.0.2",
   Id = "2a610406-8268-4c70-b48b-ea41d903b6af",
-  Author = "rblajda",
-  Description = "manages system shutdown trigger sources"  
+  Author = "rjb",
+  Description = "manages system shutdown"
 }
 
 -- Define the color of the plugin object in the design
